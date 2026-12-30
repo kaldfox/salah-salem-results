@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة نتائج الطلاب الموحدة — مدرسة صلاح سالم الإعدادية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --navy-950: #091120;
+    --navy-900: #0f172a;
+    --navy-800: #1e3a8a;
+    --gold-600: #b45309;
+    --gold-500: #d97706;
+    --gold-400: #f59e0b;
+    --gold-100: #fef3c7;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --border: #dce3ee;
+    --text: #0f172a;
+    --muted: #526077;
+    --ok: #0f766e;
+    --ok-bg: #ccfbf1;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --fail: #b91c1c;
+    --fail-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    background: linear-gradient(135deg, var(--navy-950), var(--navy-800));
+    color: #fff;
+    border-bottom: 3px solid var(--gold-400);
+    padding: 14px 20px;
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand-title { font-size: 1.25rem; font-weight: 800; }
+  .brand-sub { font-size: 0.85rem; color: #fde68a; }
+  .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: 0.2s ease;
+  }
+  .btn-gold { background: linear-gradient(135deg, var(--gold-500), var(--gold-400)); color: var(--navy-950); }
+  .btn-navy { background: var(--navy-900); color: #fff; }
+  .btn-outline { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+  .btn-light { background: #fff; color: var(--navy-900); border: 1px solid var(--border); }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+
+  .container { max-width: 1180px; margin: 24px auto; padding: 0 18px; flex: 1; width: 100%; }
+  .school-strip {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .school-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pill.active { background: var(--navy-900); color: #fde68a; border-color: var(--navy-900); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    margin-bottom: 22px;
+  }
+  .search-box { max-width: 720px; margin: 0 auto; text-align: center; }
+  .search-box h1 { font-size: 1.7rem; font-weight: 800; color: var(--navy-900); margin-bottom: 6px; }
+  .search-box p { color: var(--muted); margin-bottom: 20px; }
+  .search-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr auto;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .input, .select, .textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+    font-family: inherit;
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--text);
+  }
+  .input:focus, .select:focus { outline: none; border-color: var(--navy-800); }
+  .alert {
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-weight: 700;
+    margin-top: 12px;
+    display: none;
+  }
+  .alert-err { background: var(--fail-bg); color: var(--fail); border: 1px solid #fca5a5; }
+  .alert-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #5eead4; }
+
+  .demo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+    text-align: right;
+  }
+  .demo-chip {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .demo-chip:hover { border-color: var(--gold-500); background: #fffbeb; }
+
+  .student-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .meta-label { font-size: 0.8rem; color: var(--muted); }
+  .meta-val { font-weight: 800; color: var(--navy-900); }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800; }
+  .badge-ok { background: var(--ok-bg); color: var(--ok); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+  .badge-fail { background: var(--fail-bg); color: var(--fail); }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: center; font-size: 0.92rem; }
+  th { background: var(--navy-900); color: #fff; font-weight: 700; }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .summary-box {
+    border: 1px solid var(--border);
+    border-right: 4px solid var(--gold-500);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #fff;
+  }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+  .tab-btn {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--navy-900); color: #fde68a; border-color: var(--navy-900); }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .dropzone {
+    border: 2px dashed var(--navy-800);
+    background: #f8fafc;
+    border-radius: 16px;
+    padding: 28px 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .dropzone.dragover { background: #fffbeb; border-color: var(--gold-500); }
+
+  .schools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .school-card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    background: #fafbfd;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 17, 32, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 999;
+    overflow-y: auto;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 18px;
+    max-width: 920px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  }
+  .modal-sm { max-width: 560px; }
+
+  .cert-sheet {
+    border: 10px double var(--gold-600);
+    outline: 3px solid var(--navy-900);
+    outline-offset: -16px;
+    background: linear-gradient(180deg, #fffdf7 0%, #fff 100%);
+    padding: 36px 40px;
+    text-align: center;
+    position: relative;
+    margin-bottom: 18px;
+  }
+  .cert-title { font-family: 'Amiri', serif; font-size: 2.5rem; font-weight: 700; color: var(--navy-900); margin: 8px 0; }
+  .cert-student { font-family: 'Amiri', serif; font-size: 2.1rem; font-weight: 700; color: var(--gold-600); border-bottom: 2px dashed var(--gold-400); display: inline-block; padding: 2px 28px; margin: 10px 0; }
+  .cert-sigs {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    gap: 16px;
+    margin-top: 34px;
+    font-weight: 700;
+  }
+  .seal {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 3px solid var(--gold-600);
+    color: var(--navy-900);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 800;
+    margin: 0 auto;
+    background: radial-gradient(circle, #fef3c7, #fde68a);
+  }
+
+  .footer {
+    background: var(--navy-950);
+    color: #e2e8f0;
+    border-top: 3px solid var(--gold-400);
+    padding: 22px 18px;
+    margin-top: 30px;
+  }
+  .footer-inner { max-width: 1180px; margin: 0 auto; text-align: center; }
+  .footer-dev { margin-top: 8px; color: #fde68a; font-size: 0.88rem; font-weight: 700; }
+  .footer-link {
+    background: none;
+    border: none;
+    color: #fbbf24;
+    text-decoration: underline;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 22px;
+    background: var(--navy-900);
+    color: #fff;
+    border-right: 4px solid var(--gold-400);
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-weight: 700;
+    z-index: 2000;
+    display: none;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 768px) {
+    .search-grid { grid-template-columns: 1fr; }
+    .cert-sheet { padding: 20px 16px; }
+    .cert-sigs { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    body { background: #fff; }
+    .topbar, .school-strip, .footer, .no-print, .toast { display: none !important; }
+    .container { margin: 0; padding: 0; max-width: 100%; }
+    .card { border: none; box-shadow: none; padding: 0; }
+    .modal-backdrop { position: static; background: #fff; display: block !important; padding: 0; }
+    .modal-box { max-height: none; overflow: visible; box-shadow: none; padding: 0; max-width: 100%; }
+    .cert-page-break { page-break-after: always; break-after: page; }
+    .cert-page-break:last-child { page-break-after: auto; break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <div class="brand-title" id="headerSchoolTitle">بوابة نتائج الطلاب الموحدة</div>
+      <div class="brand-sub" id="headerSchoolSub">المطور دكتور خالد قمصان</div>
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-outline" id="navSearchBtn" onclick="switchView('search')">الاستعلام عن النتيجة</button>
+      <button class="btn btn-outline" onclick="openQrModal()">باركود QR</button>
+      <button class="btn btn-gold" id="navAdminBtn" onclick="openAdminGate()">بوابة المدير والكنترول</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="school-strip no-print">
+    <div class="school-pills" id="schoolPills"></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-light" id="copyLinkBtn" onclick="copyCurrentSchoolLink()">نسخ رابط المدرسة</button>
+      <button class="btn btn-gold" id="copyStudentLinkBtn" onclick="copyStudentPortalLink()">نسخ رابط الطلبة وأولياء الأمور</button>
+      <button class="btn btn-navy" id="openQrBtn" onclick="openQrModal()">باركود الصفحة (QR)</button>
+    </div>
+  </div>
+
+  <section id="searchView">
+    <div class="card search-box">
+      <h1 id="searchTitle">الاستعلام عن نتيجة الطالب</h1>
+      <p id="searchSubtitle">أدخل رقم الجلوس أو الكود واختر الصف الدراسي لعرض كشف الدرجات وشهادة التقدير</p>
+
+      <form id="searchForm" onsubmit="handleSearch(event)">
+        <div class="search-grid">
+          <input type="text" id="seatInput" class="input" placeholder="رقم الجلوس أو الكود (مثال: 1001)" required>
+          <select id="gradeSelect" class="select">
+            <option value="">كل الصفوف الدراسية</option>
+            <option value="الأول الإعدادي">الأول الإعدادي</option>
+            <option value="الثاني الإعدادي">الثاني الإعدادي</option>
+            <option value="الثالث الإعدادي">الثالث الإعدادي</option>
+          </select>
+          <button type="submit" class="btn btn-navy">استعلام عن النتيجة</button>
+        </div>
+      </form>
+      <div id="searchAlert" class="alert alert-err"></div>
+
+      <div id="demoSection" style="margin-top:20px; text-align:right;">
+        <div style="font-size:0.86rem; font-weight:700; color:var(--muted); margin-bottom:8px;">أرقام جلوس تجريبية للاختبار الفوري:</div>
+        <div class="demo-grid" id="demoChips"></div>
+      </div>
+    </div>
+
+    <div id="resultCard" class="card hidden">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+        <h2 style="color:var(--navy-900); font-weight:800;">بطاقة نتيجة الطالب وكشف الدرجات</h2>
+        <div class="no-print" style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-navy" onclick="window.print()">طباعة النتيجة (A4)</button>
+          <button class="btn btn-gold hidden" id="openCertBtn" onclick="openCertificateForActive()">عرض وطباعة شهادة التقدير</button>
+        </div>
+      </div>
+      <div class="student-meta" id="studentMeta"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>المادة الدراسية</th>
+              <th>الدرجة العظمى</th>
+              <th>الدرجة الصغرى</th>
+              <th>درجة الطالب</th>
+              <th>التقدير</th>
+            </tr>
+          </thead>
+          <tbody id="gradesBody"></tbody>
+        </table>
+      </div>
+      <div class="summary-row" id="summaryRow"></div>
+      <div id="resultSignatures" class="cert-sigs" style="margin-top:18px; font-size:0.95rem;"></div>
+    </div>
+  </section>
+
+  <section id="adminView" class="hidden">
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px;">
+        <div>
+          <h2 style="color:var(--navy-900); font-weight:800;">بوابة المدير والكنترول</h2>
+          <p style="color:var(--muted); font-size:0.9rem;">سحب شيت الدرجات، إدارة الطلاب، وإدارة المدارس والتذييل والقيادات</p>
+        </div>
+        <div class="no-print" style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-gold" onclick="openFooterSchoolModal(activeSchoolId)">تعديل اسم المدرسة والتذييل</button>
+          <button class="btn btn-light" onclick="lockAdmin()">تسجيل الخروج</button>
+        </div>
+      </div>
+
+      <div class="tabs no-print">
+        <button class="tab-btn active" data-tab="sheetTab" onclick="switchAdminTab('sheetTab')">1. سحب الشيت وإصدار الشهادات</button>
+        <button class="tab-btn" data-tab="studentsTab" onclick="switchAdminTab('studentsTab')">2. سجل الطلاب والدرجات</button>
+        <button class="tab-btn" data-tab="schoolsTab" onclick="switchAdminTab('schoolsTab')">3. إدارة المدارس والقيادات</button>
+      </div>
+
+      <div id="sheetTab">
+        <div class="form-grid">
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:4px;">المدرسة المستهدفة لسحب الشيت</label>
+            <select id="sheetTargetSchool" class="select" onchange="updateEligibleCertBanner()"></select>
+          </div>
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:4px;">طريقة معالجة البيانات عند السحب</label>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:4px;">
+              <label><input type="radio" name="importMode" value="replace" checked> استبدال طلاب المدرسة بالكامل</label>
+              <label><input type="radio" name="importMode" value="merge"> إضافة / تحديث فوق الحالي</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#fffbeb; border:1px solid #f59e0b; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:0.9rem;">
+          <strong>الطريقة الأسهل (3 خطوات):</strong>
+          1) اسحب ملف Excel/CSV هنا • 2) اضغط <strong>تصدير index.html بالنتائج</strong> • 3) ارفع الملف الناتج على الاستضافة واطبع <strong>باركود QR</strong>.
+        </div>
+        <div id="dropzone" class="dropzone" onclick="document.getElementById('sheetFileInput').click()">
+          <div style="font-size:1.15rem; font-weight:800; color:var(--navy-900); margin-bottom:6px;">اسحب ملف شيت الكنترول (Excel أو CSV) وأفلته هنا، أو اضغط للاختيار</div>
+          <div style="color:var(--muted); font-size:0.88rem; margin-bottom:14px;">الأعمدة المدعومة: رقم الجلوس، اسم الطالب، الصف الدراسي، اللغة العربية، الإنجليزية، الرياضيات، العلوم، الدراسات، التربية الدينية</div>
+          <button type="button" class="btn btn-navy" dir="ltr">اختيار ملف من الجهاز (.csv / .xls / .xlsx)</button>
+          <input type="file" id="sheetFileInput" accept=".csv,.xls,.xlsx" class="hidden" onchange="handleFileSelect(event)">
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
+          <button class="btn btn-light" onclick="downloadSampleSheet()">تحميل شيت Excel نموذجي</button>
+          <button class="btn btn-gold" id="bulkCertBtn" onclick="openBulkCertificates()">إصدار وطباعة شهادات التقدير لجميع الناجحين (0)</button>
+          <button class="btn btn-navy" onclick="exportPublishedStudentSite()">1. تصدير index.html بالنتائج (للرفع على الاستضافة)</button>
+          <button class="btn btn-gold" onclick="openQrModal()">2. باركود QR للطلاب</button>
+          <button class="btn btn-light" onclick="exportSchoolBundle()">تصدير حزمة المدرسة (JSON)</button>
+          <button class="btn btn-light" onclick="resetDemoData()">استعادة البيانات الافتراضية</button>
+        </div>
+        <div id="sheetAlert" class="alert alert-ok"></div>
+      </div>
+
+      <div id="studentsTab" class="hidden">
+        <form id="studentForm" onsubmit="saveStudent(event)" class="card" style="background:#fafbfd; margin-bottom:16px;">
+          <h3 style="margin-bottom:10px; color:var(--navy-900);">إضافة / تعديل طالب</h3>
+          <input type="hidden" id="editingStudentSeat">
+          <div class="form-grid">
+            <input type="text" id="stSeat" class="input" placeholder="رقم الجلوس" required>
+            <input type="text" id="stName" class="input" placeholder="اسم الطالب بالكامل" required>
+            <select id="stGrade" class="select">
+              <option value="الأول الإعدادي">الأول الإعدادي</option>
+              <option value="الثاني الإعدادي">الثاني الإعدادي</option>
+              <option value="الثالث الإعدادي">الثالث الإعدادي</option>
+            </select>
+            <input type="number" id="stArabic" class="input" placeholder="العربية (100)" min="0" max="100" required>
+            <input type="number" id="stEnglish" class="input" placeholder="الإنجليزية (100)" min="0" max="100" required>
+            <input type="number" id="stMath" class="input" placeholder="الرياضيات (100)" min="0" max="100" required>
+            <input type="number" id="stScience" class="input" placeholder="العلوم (100)" min="0" max="100" required>
+            <input type="number" id="stStudies" class="input" placeholder="الدراسات (100)" min="0" max="100" required>
+            <input type="number" id="stReligion" class="input" placeholder="التربية الدينية (100)" min="0" max="100" required>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-navy">حفظ بيانات الطالب</button>
+            <button type="button" class="btn btn-light" onclick="clearStudentForm()">تفريغ الحقول</button>
+          </div>
+        </form>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم الجلوس</th>
+                <th>الاسم</th>
+                <th>الصف</th>
+                <th>المجموع</th>
+                <th>النسبة</th>
+                <th>الحالة</th>
+                <th class="no-print">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="adminStudentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="schoolsTab" class="hidden">
+        <form id="schoolForm" onsubmit="saveSchool(event)" class="card" style="background:#fafbfd; margin-bottom:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 id="schoolFormTitle" style="color:var(--navy-900);">إضافة / تعديل مدرسة وبيانات القيادات</h3>
+            <button type="button" class="btn btn-gold" onclick="resetSchoolForm()">+ إضافة مدرسة جديدة</button>
+          </div>
+          <input type="hidden" id="schoolEditId">
+          <div class="form-grid">
+            <input type="text" id="scName" class="input" placeholder="اسم المدرسة" required>
+            <input type="text" id="scSlug" class="input" placeholder="معرف الرابط (مثال: el-nil-prep)">
+            <input type="text" id="scDept" class="input" placeholder="الإدارة التعليمية" required>
+            <input type="text" id="scPrincipal" class="input" placeholder="اسم مدير المدرسة">
+            <input type="text" id="scAffairs" class="input" placeholder="اسم مسئول شئون الطلبة">
+            <input type="text" id="scPin" class="input" placeholder="رمز دخول الكنترول" value="1234">
+            <input type="text" id="scFooterTitle" class="input" placeholder="عنوان التذييل المخصص (اختياري)">
+            <input type="text" id="scFooterRights" class="input" placeholder="نص الحقوق في التذييل (اختياري)">
+          </div>
+          <button type="submit" class="btn btn-navy">حفظ بيانات المدرسة والقيادات</button>
+        </form>
+
+        <div class="schools-grid" id="schoolsGrid"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div id="footerSchoolTitle" style="font-size:1.15rem; font-weight:800; color:#fff;"></div>
+    <div id="footerMetaLine" style="font-size:0.92rem; color:#cbd5e1; margin-top:4px;"></div>
+    <button type="button" class="footer-link no-print" onclick="handleFooterEditClick()">تعديل اسم المدرسة والتذييل والقيادات (بوابة المدير)</button>
+    <div class="footer-dev">المطور دكتور خالد قمصان &amp; مهندس وائل نعيم</div>
+  </div>
+</footer>
+
+<div class="modal-backdrop no-print" id="footerSchoolModal">
+  <div class="modal-box modal-sm">
+    <h3 style="color:var(--navy-900); margin-bottom:12px;">تحرير اسم المدرسة والتذييل والقيادات</h3>
+    <form id="footerQuickForm" onsubmit="saveFooterQuickModal(event)">
+      <div class="form-grid" style="grid-template-columns:1fr;">
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">اختر المدرسة</label>
+          <select id="fqSchoolSelect" class="select" onchange="fillFooterQuickModal(this.value)"></select>
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">اسم المدرسة</label>
+          <input type="text" id="fqName" class="input" required>
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">الإدارة التعليمية</label>
+          <input type="text" id="fqDept" class="input" required>
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">عنوان التذييل المخصص</label>
+          <input type="text" id="fqFooterTitle" class="input" placeholder="يُترك فارغاً لاستخدام اسم المدرسة والإدارة">
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">اسم مدير المدرسة</label>
+          <input type="text" id="fqPrincipal" class="input" placeholder="مثال: أ. ...">
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">اسم مسئول شئون الطلبة</label>
+          <input type="text" id="fqAffairs" class="input" placeholder="مثال: أ. ...">
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:4px;">نص الحقوق في التذييل</label>
+          <input type="text" id="fqRights" class="input" placeholder="جميع الحقوق محفوظة © 2026">
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn btn-light" onclick="closeFooterSchoolModal()">إلغاء</button>
+        <button type="submit" class="btn btn-navy">حفظ التعديلات</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="certModal">
+  <div class="modal-box">
+    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+      <h3 style="color:var(--navy-900);">معاينة وطباعة شهادات التقدير (A4)</h3>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-gold" onclick="window.print()">طباعة الشهادات</button>
+        <button class="btn btn-light" onclick="closeCertModal()">إغلاق</button>
+      </div>
+    </div>
+    <div id="certContainer"></div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal-box modal-sm" style="text-align:center;">
+    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+      <h3 style="color:var(--navy-900);">باركود الوصول السريع للصفحة (QR)</h3>
+      <button type="button" class="btn btn-light" onclick="closeQrModal()">إغلاق</button>
+    </div>
+    <div id="qrPrintCard" style="border:3px solid var(--navy-900); border-radius:16px; padding:20px; background:#fff;">
+      <div id="qrSchoolTitle" style="font-size:1.2rem; font-weight:800; color:var(--navy-900);"></div>
+      <div id="qrSchoolDept" style="font-size:0.9rem; color:var(--muted); margin-bottom:12px;"></div>
+      <div id="qrcodeBox" style="display:inline-block; padding:12px; border:2px dashed var(--gold-500); border-radius:12px; background:#fff; margin:8px auto;"></div>
+      <div style="font-size:0.95rem; font-weight:700; color:var(--navy-800); margin-top:10px;">امسح الباركود بكاميرا الهاتف للاستعلام عن النتيجة مباشرة</div>
+      <div id="qrUrlText" dir="ltr" style="font-size:0.8rem; color:var(--muted); word-break:break-all; margin-top:6px;"></div>
+    </div>
+    <div class="no-print" style="margin-top:14px; text-align:right;">
+      <label style="font-weight:700; font-size:0.86rem; display:block; margin-bottom:4px;">رابط الصفحة (يتحدث تلقائياً أو عدّله بعد الرفع على الاستضافة):</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="qrCustomUrlInput" class="input" dir="ltr" placeholder="https://..." oninput="renderQrCode(this.value)">
+        <button type="button" class="btn btn-light" onclick="copyQrUrl()">نسخ</button>
+      </div>
+    </div>
+    <div class="no-print" style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:14px;">
+      <button type="button" class="btn btn-gold" onclick="downloadQrPng()">تحميل صورة الباركود (PNG)</button>
+      <button type="button" class="btn btn-navy" onclick="window.print()">طباعة ملصق الباركود</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'unified_schools_portal_v1';
+const SUBJECTS = [
+  { key: 'arabic', name: 'اللغة العربية', max: 100, min: 50 },
+  { key: 'english', name: 'اللغة الإنجليزية', max: 100, min: 50 },
+  { key: 'math', name: 'الرياضيات', max: 100, min: 50 },
+  { key: 'science', name: 'العلوم', max: 100, min: 50 },
+  { key: 'studies', name: 'الدراسات الاجتماعية', max: 100, min: 50 },
+  { key: 'religion', name: 'التربية الدينية', max: 100, min: 50 }
+];
+
+const DEFAULT_DATA = /*__BAKED_DATA_START__*/{
+  schools: [
+    {
+      id: 'salah-salem-prep',
+      name: 'مدرسة صلاح سالم الإعدادية',
+      dept: 'إدارة سوهاج التعليمية',
+      principal: '',
+      affairs: '',
+      pin: '1234',
+      footerTitle: '',
+      footerRights: 'جميع الحقوق محفوظة © 2026',
+      students: [
+        { seat: '1001', name: 'أحمد محمود حسن', grade: 'الثالث الإعدادي', scores: { arabic: 96, english: 94, math: 98, science: 95, studies: 93, religion: 97 } },
+        { seat: '1002', name: 'مريم السيد علي', grade: 'الثالث الإعدادي', scores: { arabic: 84, english: 81, math: 78, science: 82, studies: 85, religion: 90 } },
+        { seat: '1003', name: 'يوسف إبراهيم محمد', grade: 'الثاني الإعدادي', scores: { arabic: 65, english: 60, math: 58, science: 62, studies: 67, religion: 75 } },
+        { seat: '1004', name: 'سلمى خالد عبد الله', grade: 'الأول الإعدادي', scores: { arabic: 55, english: 38, math: 61, science: 54, studies: 59, religion: 80 } },
+        { seat: '1005', name: 'عمر طارق حسين', grade: 'الثاني الإعدادي', scores: { arabic: 32, english: 35, math: 40, science: 36, studies: 42, religion: 50 } }
+      ]
+    }
+  ]
+};/*__BAKED_DATA_END__*/
+
+let state = loadState();
+let activeSchoolId = resolveInitialSchoolId();
+let isAdminUnlocked = false;
+let activeStudentResult = null;
+
+function isStudentOnlyMode() {
+  const params = new URLSearchParams(window.location.search);
+  const mode = (params.get('mode') || '').toLowerCase();
+  const publicFlag = params.get('public') || params.get('student');
+  return mode === 'student' || mode === 'public' || publicFlag === '1' || publicFlag === 'true';
+}
+
+function getStudentModeUrl(schoolId = activeSchoolId) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('school', schoolId);
+  url.searchParams.set('mode', 'student');
+  return url.toString();
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.schools) || !parsed.schools.length) {
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+    return parsed;
+  } catch {
+    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function resolveInitialSchoolId() {
+  const params = new URLSearchParams(window.location.search);
+  const q = params.get('school');
+  if (q && state.schools.some(s => s.id === q)) return q;
+  return state.schools[0].id;
+}
+
+function getActiveSchool() {
+  return state.schools.find(s => s.id === activeSchoolId) || state.schools[0];
+}
+
+function setTextById(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function evaluateStudent(student) {
+  const total = SUBJECTS.reduce((sum, s) => sum + Number(student.scores[s.key] || 0), 0);
+  const maxTotal = SUBJECTS.reduce((sum, s) => sum + s.max, 0);
+  const pct = (total / maxTotal) * 100;
+  const failedSubjects = SUBJECTS.filter(s => Number(student.scores[s.key] || 0) < s.min);
+  let status = 'ناجح';
+  let statusClass = 'badge-ok';
+  if (failedSubjects.length >= 3 || pct < 50) {
+    status = 'راسب';
+    statusClass = 'badge-fail';
+  } else if (failedSubjects.length > 0) {
+    status = 'دور ثانٍ';
+    statusClass = 'badge-warn';
+  }
+  let gradeLabel = 'مقبول';
+  if (pct >= 85) gradeLabel = 'ممتاز';
+  else if (pct >= 75) gradeLabel = 'جيد جداً';
+  else if (pct >= 65) gradeLabel = 'جيد';
+  if (status !== 'ناجح') gradeLabel = status;
+  return { total, maxTotal, pct, status, statusClass, gradeLabel, failedSubjects };
+}
+
+function subjectGrade(score, min) {
+  if (score < min) return 'ضعيف';
+  if (score >= 85) return 'ممتاز';
+  if (score >= 75) return 'جيد جداً';
+  if (score >= 65) return 'جيد';
+  return 'مقبول';
+}
+
+function applyActiveSchoolBranding() {
+  const school = getActiveSchool();
+  const principalText = school.principal && school.principal.trim() ? school.principal.trim() : 'لم يُحدد بعد';
+  const affairsText = school.affairs && school.affairs.trim() ? school.affairs.trim() : 'لم يُحدد بعد';
+  const rightsText = school.footerRights && school.footerRights.trim() ? school.footerRights.trim() : 'جميع الحقوق محفوظة © 2026';
+  const footerTitle = school.footerTitle && school.footerTitle.trim()
+    ? school.footerTitle.trim()
+    : `${school.name} — ${school.dept}`;
+
+  document.title = `بوابة نتائج الطلاب — ${school.name}`;
+  setTextById('headerSchoolTitle', `بوابة نتائج الطلاب — ${school.name}`);
+  setTextById('searchTitle', `الاستعلام عن نتيجة — ${school.name}`);
+  setTextById('footerSchoolTitle', footerTitle);
+  setTextById('footerMetaLine', `مدير المدرسة: ${principalText} • مسئول شئون الطلبة: ${affairsText} • ${rightsText}`);
+
+  applyStudentPortalMode();
+  renderSchoolPills();
+  renderDemoChips();
+  populateSchoolSelects();
+  updateEligibleCertBanner();
+}
+
+function applyStudentPortalMode() {
+  const studentMode = isStudentOnlyMode();
+  const adminBtn = document.getElementById('navAdminBtn');
+  const footerLink = document.querySelector('.footer-link');
+  const adminView = document.getElementById('adminView');
+  const schoolStrip = document.querySelector('.school-strip');
+  const demoSection = document.getElementById('demoSection');
+  const copyLinkBtn = document.getElementById('copyLinkBtn');
+  const school = getActiveSchool();
+
+  if (studentMode) {
+    isAdminUnlocked = false;
+    if (adminView) adminView.classList.add('hidden');
+    if (adminBtn) adminBtn.classList.add('hidden');
+    if (footerLink) footerLink.classList.add('hidden');
+    if (schoolStrip) schoolStrip.classList.add('hidden');
+    if (demoSection) demoSection.classList.add('hidden');
+    setTextById('headerSchoolSub', `${school.dept} • بوابة استعلام الطلاب وأولياء الأمور`);
+    setTextById('searchSubtitle', 'أدخل رقم الجلوس أو الكود واختر الصف الدراسي للاطلاع على النتيجة وطباعتها');
+  } else {
+    if (adminBtn) adminBtn.classList.remove('hidden');
+    if (footerLink) footerLink.classList.remove('hidden');
+    if (schoolStrip) schoolStrip.classList.toggle('hidden', state.schools.length <= 1 && !isAdminUnlocked);
+    if (demoSection) demoSection.classList.toggle('hidden', !isAdminUnlocked);
+    if (copyLinkBtn) copyLinkBtn.classList.remove('hidden');
+    setTextById('headerSchoolSub', `${school.dept} • المطور دكتور خالد قمصان`);
+    setTextById('searchSubtitle', 'أدخل رقم الجلوس أو الكود واختر الصف الدراسي لعرض كشف الدرجات وشهادة التقدير');
+  }
+}
+
+function renderSchoolPills() {
+  const wrap = document.getElementById('schoolPills');
+  wrap.innerHTML = state.schools.map(s =>
+    `<button type="button" class="pill ${s.id === activeSchoolId ? 'active' : ''}" onclick="selectSchool('${s.id}')">${escapeHtml(s.name)}</button>`
+  ).join('');
+}
+
+function selectSchool(schoolId) {
+  if (!state.schools.some(s => s.id === schoolId)) return;
+  activeSchoolId = schoolId;
+  activeStudentResult = null;
+  document.getElementById('resultCard').classList.add('hidden');
+  document.getElementById('searchAlert').style.display = 'none';
+  const url = new URL(window.location.href);
+  url.searchParams.set('school', schoolId);
+  window.history.replaceState({}, '', url.toString());
+  applyActiveSchoolBranding();
+  if (isAdminUnlocked) {
+    renderAdminStudents();
+    renderSchoolsGrid();
+  }
+}
+
+function copyCurrentSchoolLink() {
+  const school = getActiveSchool();
+  const url = new URL(window.location.href);
+  url.searchParams.set('school', school.id);
+  url.searchParams.delete('mode');
+  url.searchParams.delete('public');
+  url.searchParams.delete('student');
+  navigator.clipboard?.writeText(url.toString()).catch(() => {});
+  showToast(`تم نسخ رابط ${school.name}`);
+}
+
+function copyStudentPortalLink() {
+  const school = getActiveSchool();
+  const link = getStudentModeUrl(school.id);
+  navigator.clipboard?.writeText(link).catch(() => {});
+  showToast(`تم نسخ رابط الطلبة وأولياء الأمور لـ ${school.name}`);
+}
+
+function renderDemoChips() {
+  const school = getActiveSchool();
+  const wrap = document.getElementById('demoChips');
+  const sample = school.students.slice(0, 5);
+  if (!sample.length) {
+    wrap.innerHTML = '<div style="color:var(--muted);">لا توجد بيانات تجريبية لهذه المدرسة بعد.</div>';
+    return;
+  }
+  wrap.innerHTML = sample.map(st => {
+    const ev = evaluateStudent(st);
+    return `<div class="demo-chip" onclick="quickLookup('${st.seat}')">
+      <div style="font-weight:800; color:var(--navy-900);">${escapeHtml(st.name)}</div>
+      <div style="font-size:0.8rem; color:var(--muted);">جلوس: ${escapeHtml(st.seat)} • <span class="badge ${ev.statusClass}">${ev.status}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function quickLookup(seat) {
+  document.getElementById('seatInput').value = seat;
+  document.getElementById('gradeSelect').value = '';
+  handleSearch(new Event('submit'));
+}
+
+function normalizeDigits(str) {
+  return String(str || '').replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]).trim();
+}
+
+function handleSearch(e) {
+  e.preventDefault();
+  const seat = normalizeDigits(document.getElementById('seatInput').value);
+  const grade = document.getElementById('gradeSelect').value;
+  const alertEl = document.getElementById('searchAlert');
+  const school = getActiveSchool();
+
+  const student = school.students.find(s =>
+    normalizeDigits(s.seat) === seat && (!grade || s.grade === grade)
+  );
+
+  if (!student) {
+    alertEl.textContent = 'لم يتم العثور على طالب بهذا الرقم في الصف المحدد داخل هذه المدرسة.';
+    alertEl.style.display = 'block';
+    document.getElementById('resultCard').classList.add('hidden');
+    return;
+  }
+
+  alertEl.style.display = 'none';
+  activeStudentResult = student;
+  renderStudentResult(student, school);
+}
+
+function renderStudentResult(student, school) {
+  const ev = evaluateStudent(student);
+  document.getElementById('resultCard').classList.remove('hidden');
+
+  document.getElementById('studentMeta').innerHTML = `
+    <div><div class="meta-label">الاسم بالكامل</div><div class="meta-val">${escapeHtml(student.name)}</div></div>
+    <div><div class="meta-label">رقم الجلوس</div><div class="meta-val">${escapeHtml(student.seat)}</div></div>
+    <div><div class="meta-label">الصف الدراسي</div><div class="meta-val">${escapeHtml(student.grade)}</div></div>
+    <div><div class="meta-label">المدرسة / الإدارة</div><div class="meta-val">${escapeHtml(school.name)} — ${escapeHtml(school.dept)}</div></div>
+    <div><div class="meta-label">الحالة</div><div class="meta-val"><span class="badge ${ev.statusClass}">${ev.status}</span></div></div>
+  `;
+
+  document.getElementById('gradesBody').innerHTML = SUBJECTS.map(sub => {
+    const score = Number(student.scores[sub.key] || 0);
+    return `<tr>
+      <td style="font-weight:700; text-align:right;">${sub.name}</td>
+      <td>${sub.max}</td>
+      <td>${sub.min}</td>
+      <td style="font-weight:800;">${score}</td>
+      <td>${subjectGrade(score, sub.min)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('summaryRow').innerHTML = `
+    <div class="summary-box"><div class="meta-label">المجموع الكلي</div><div class="meta-val">${ev.total} / ${ev.maxTotal}</div></div>
+    <div class="summary-box"><div class="meta-label">النسبة المئوية</div><div class="meta-val">${ev.pct.toFixed(1)}%</div></div>
+    <div class="summary-box"><div class="meta-label">التقدير العام</div><div class="meta-val">${ev.gradeLabel}</div></div>
+  `;
+
+  const principalText = school.principal && school.principal.trim() ? school.principal.trim() : 'لم يُحدد بعد';
+  const affairsText = school.affairs && school.affairs.trim() ? school.affairs.trim() : 'لم يُحدد بعد';
+  document.getElementById('resultSignatures').innerHTML = `
+    <div>مسئول شئون الطلبة<br><span style="color:var(--gold-600);">${escapeHtml(affairsText)}</span></div>
+    <div class="seal">${escapeHtml(school.name)}</div>
+    <div>مدير المدرسة<br><span style="color:var(--gold-600);">${escapeHtml(principalText)}</span></div>
+  `;
+
+  const certBtn = document.getElementById('openCertBtn');
+  if (ev.status === 'ناجح') certBtn.classList.remove('hidden');
+  else certBtn.classList.add('hidden');
+}
+
+function switchView(view) {
+  const safeView = (view === 'admin' && isStudentOnlyMode()) ? 'search' : view;
+  document.getElementById('searchView').classList.toggle('hidden', safeView !== 'search');
+  document.getElementById('adminView').classList.toggle('hidden', safeView !== 'admin');
+}
+
+function openAdminGate() {
+  if (isStudentOnlyMode()) {
+    showToast('هذه النسخة مخصصة للطلبة وأولياء الأمور فقط');
+    switchView('search');
+    return;
+  }
+  if (isAdminUnlocked) {
+    switchView('admin');
+    renderAdminAll();
+    return;
+  }
+  const school = getActiveSchool();
+  const pin = prompt(`أدخل رمز دخول بوابة المدير (${school.name}):`);
+  if (pin === null) return;
+  if (pin.trim() === (school.pin || '1234')) {
+    isAdminUnlocked = true;
+    applyActiveSchoolBranding();
+    switchView('admin');
+    renderAdminAll();
+    showToast('تم فتح بوابة المدير والكنترول');
+  } else {
+    showToast('رمز الدخول غير صحيح');
+  }
+}
+
+function lockAdmin() {
+  isAdminUnlocked = false;
+  applyActiveSchoolBranding();
+  switchView('search');
+}
+
+function handleFooterEditClick() {
+  if (!isAdminUnlocked) {
+    openAdminGate();
+    if (!isAdminUnlocked) return;
+  }
+  openFooterSchoolModal(activeSchoolId);
+}
+
+function switchAdminTab(tabId) {
+  ['sheetTab', 'studentsTab', 'schoolsTab'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== tabId);
+  });
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+}
+
+function populateSchoolSelects() {
+  const opts = state.schools.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.dept)})</option>`).join('');
+  const sheetSel = document.getElementById('sheetTargetSchool');
+  const fqSel = document.getElementById('fqSchoolSelect');
+  if (sheetSel) {
+    sheetSel.innerHTML = opts;
+    sheetSel.value = activeSchoolId;
+  }
+  if (fqSel) {
+    fqSel.innerHTML = opts;
+    fqSel.value = activeSchoolId;
+  }
+}
+
+function renderAdminAll() {
+  populateSchoolSelects();
+  updateEligibleCertBanner();
+  renderAdminStudents();
+  renderSchoolsGrid();
+}
+
+function openFooterSchoolModal(schoolId) {
+  if (!isAdminUnlocked) {
+    openAdminGate();
+    if (!isAdminUnlocked) return;
+  }
+  populateSchoolSelects();
+  const targetId = state.schools.some(s => s.id === schoolId) ? schoolId : activeSchoolId;
+  document.getElementById('fqSchoolSelect').value = targetId;
+  fillFooterQuickModal(targetId);
+  document.getElementById('footerSchoolModal').classList.add('open');
+}
+
+function fillFooterQuickModal(schoolId) {
+  const s = state.schools.find(x => x.id === schoolId) || getActiveSchool();
+  document.getElementById('fqName').value = s.name || '';
+  document.getElementById('fqDept').value = s.dept || '';
+  document.getElementById('fqFooterTitle').value = s.footerTitle || '';
+  document.getElementById('fqPrincipal').value = s.principal || '';
+  document.getElementById('fqAffairs').value = s.affairs || '';
+  document.getElementById('fqRights').value = s.footerRights || 'جميع الحقوق محفوظة © 2026';
+}
+
+function closeFooterSchoolModal() {
+  document.getElementById('footerSchoolModal').classList.remove('open');
+}
+
+function saveFooterQuickModal(e) {
+  e.preventDefault();
+  const schoolId = document.getElementById('fqSchoolSelect').value;
+  const s = state.schools.find(x => x.id === schoolId);
+  if (!s) return;
+  s.name = document.getElementById('fqName').value.trim() || s.name;
+  s.dept = document.getElementById('fqDept').value.trim() || s.dept;
+  s.footerTitle = document.getElementById('fqFooterTitle').value.trim();
+  s.principal = document.getElementById('fqPrincipal').value.trim();
+  s.affairs = document.getElementById('fqAffairs').value.trim();
+  s.footerRights = document.getElementById('fqRights').value.trim() || 'جميع الحقوق محفوظة © 2026';
+  saveState();
+  activeSchoolId = s.id;
+  applyActiveSchoolBranding();
+  renderSchoolsGrid();
+  closeFooterSchoolModal();
+  showToast('تم حفظ اسم المدرسة والتذييل والقيادات');
+}
+
+function resetSchoolForm() {
+  document.getElementById('schoolEditId').value = '';
+  document.getElementById('scName').value = '';
+  document.getElementById('scSlug').value = '';
+  document.getElementById('scDept').value = '';
+  document.getElementById('scPrincipal').value = '';
+  document.getElementById('scAffairs').value = '';
+  document.getElementById('scPin').value = '1234';
+  document.getElementById('scFooterTitle').value = '';
+  document.getElementById('scFooterRights').value = 'جميع الحقوق محفوظة © 2026';
+  document.getElementById('schoolFormTitle').textContent = 'إضافة مدرسة جديدة';
+}
+
+function editSchoolInForm(schoolId) {
+  const s = state.schools.find(x => x.id === schoolId);
+  if (!s) return;
+  switchAdminTab('schoolsTab');
+  document.getElementById('schoolEditId').value = s.id;
+  document.getElementById('scName').value = s.name || '';
+  document.getElementById('scSlug').value = s.id || '';
+  document.getElementById('scDept').value = s.dept || '';
+  document.getElementById('scPrincipal').value = s.principal || '';
+  document.getElementById('scAffairs').value = s.affairs || '';
+  document.getElementById('scPin').value = s.pin || '1234';
+  document.getElementById('scFooterTitle').value = s.footerTitle || '';
+  document.getElementById('scFooterRights').value = s.footerRights || 'جميع الحقوق محفوظة © 2026';
+  document.getElementById('schoolFormTitle').textContent = `تعديل مدرسة: ${s.name}`;
+}
+
+function saveSchool(e) {
+  e.preventDefault();
+  const editId = document.getElementById('schoolEditId').value.trim();
+  const name = document.getElementById('scName').value.trim();
+  const slugRaw = document.getElementById('scSlug').value.trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+  const dept = document.getElementById('scDept').value.trim();
+  const principal = document.getElementById('scPrincipal').value.trim();
+  const affairs = document.getElementById('scAffairs').value.trim();
+  const pin = document.getElementById('scPin').value.trim() || '1234';
+  const footerTitle = document.getElementById('scFooterTitle').value.trim();
+  const footerRights = document.getElementById('scFooterRights').value.trim() || 'جميع الحقوق محفوظة © 2026';
+
+  if (editId) {
+    const s = state.schools.find(x => x.id === editId);
+    if (s) {
+      s.name = name; s.dept = dept; s.principal = principal; s.affairs = affairs;
+      s.pin = pin; s.footerTitle = footerTitle; s.footerRights = footerRights;
+      activeSchoolId = s.id;
+    }
+  } else {
+    const newId = slugRaw || `school-${Date.now()}`;
+    state.schools.push({
+      id: newId, name, dept, principal, affairs, pin, footerTitle, footerRights, students: []
+    });
+    activeSchoolId = newId;
+  }
+  saveState();
+  applyActiveSchoolBranding();
+  renderSchoolsGrid();
+  resetSchoolForm();
+  showToast('تم حفظ بيانات المدرسة بنجاح');
+}
+
+function renderSchoolsGrid() {
+  const wrap = document.getElementById('schoolsGrid');
+  wrap.innerHTML = state.schools.map(s => `
+    <div class="school-card">
+      <div style="font-weight:800; color:var(--navy-900); font-size:1.05rem;">${escapeHtml(s.name)}</div>
+      <div style="color:var(--muted); font-size:0.86rem; margin-bottom:8px;">${escapeHtml(s.dept)} • عدد الطلاب: ${s.students.length}</div>
+      <div style="font-size:0.84rem;">المدير: <strong>${escapeHtml(s.principal || 'لم يُحدد بعد')}</strong></div>
+      <div style="font-size:0.84rem; margin-bottom:10px;">شئون الطلبة: <strong>${escapeHtml(s.affairs || 'لم يُحدد بعد')}</strong></div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button class="btn btn-navy" style="padding:6px 10px; font-size:0.8rem;" onclick="selectSchool('${s.id}'); switchView('search');">فتح الصفحة</button>
+        <button class="btn btn-light" style="padding:6px 10px; font-size:0.8rem;" onclick="editSchoolInForm('${s.id}')">تعديل</button>
+        <button class="btn btn-gold" style="padding:6px 10px; font-size:0.8rem;" onclick="openFooterSchoolModal('${s.id}')">التذييل والقيادات</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAdminStudents() {
+  const school = getActiveSchool();
+  const tbody = document.getElementById('adminStudentsBody');
+  if (!school.students.length) {
+    tbody.innerHTML = '<tr><td colspan="7">لا يوجد طلاب مسجلون في هذه المدرسة بعد.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = school.students.map(st => {
+    const ev = evaluateStudent(st);
+    return `<tr>
+      <td>${escapeHtml(st.seat)}</td>
+      <td style="text-align:right; font-weight:700;">${escapeHtml(st.name)}</td>
+      <td>${escapeHtml(st.grade)}</td>
+      <td>${ev.total}</td>
+      <td>${ev.pct.toFixed(1)}%</td>
+      <td><span class="badge ${ev.statusClass}">${ev.status}</span></td>
+      <td class="no-print">
+        <button class="btn btn-light" style="padding:4px 9px; font-size:0.78rem;" onclick="editStudent('${st.seat}')">تعديل</button>
+        ${ev.status === 'ناجح' ? `<button class="btn btn-gold" style="padding:4px 9px; font-size:0.78rem;" onclick="openCertificateBySeat('${escapeHtml(st.seat)}')">شهادة</button>` : ''}
+        <button class="btn btn-danger" style="padding:4px 9px; font-size:0.78rem;" onclick="deleteStudent('${st.seat}')">حذف</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function saveStudent(e) {
+  e.preventDefault();
+  const school = getActiveSchool();
+  const editSeat = document.getElementById('editingStudentSeat').value;
+  const student = {
+    seat: normalizeDigits(document.getElementById('stSeat').value),
+    name: document.getElementById('stName').value.trim(),
+    grade: document.getElementById('stGrade').value,
+    scores: {
+      arabic: Number(document.getElementById('stArabic').value || 0),
+      english: Number(document.getElementById('stEnglish').value || 0),
+      math: Number(document.getElementById('stMath').value || 0),
+      science: Number(document.getElementById('stScience').value || 0),
+      studies: Number(document.getElementById('stStudies').value || 0),
+      religion: Number(document.getElementById('stReligion').value || 0)
+    }
+  };
+  const idx = school.students.findIndex(s => s.seat === (editSeat || student.seat));
+  if (idx >= 0) school.students[idx] = student;
+  else school.students.push(student);
+  saveState();
+  clearStudentForm();
+  renderAdminStudents();
+  renderDemoChips();
+  updateEligibleCertBanner();
+  showToast('تم حفظ بيانات الطالب');
+}
+
+function editStudent(seat) {
+  const school = getActiveSchool();
+  const st = school.students.find(x => x.seat === seat);
+  if (!st) return;
+  document.getElementById('editingStudentSeat').value = st.seat;
+  document.getElementById('stSeat').value = st.seat;
+  document.getElementById('stName').value = st.name;
+  document.getElementById('stGrade').value = st.grade;
+  document.getElementById('stArabic').value = st.scores.arabic;
+  document.getElementById('stEnglish').value = st.scores.english;
+  document.getElementById('stMath').value = st.scores.math;
+  document.getElementById('stScience').value = st.scores.science;
+  document.getElementById('stStudies').value = st.scores.studies;
+  document.getElementById('stReligion').value = st.scores.religion;
+}
+
+function deleteStudent(seat) {
+  const school = getActiveSchool();
+  school.students = school.students.filter(x => x.seat !== seat);
+  saveState();
+  renderAdminStudents();
+  renderDemoChips();
+  updateEligibleCertBanner();
+  showToast('تم حذف الطالب');
+}
+
+function clearStudentForm() {
+  document.getElementById('studentForm').reset();
+  document.getElementById('editingStudentSeat').value = '';
+}
+
+function setupDropzone() {
+  const dz = document.getElementById('dropzone');
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+  dz.addEventListener('drop', e => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) processSheetFile(file);
+  });
+}
+
+function handleFileSelect(e) {
+  const file = e.target?.files?.[0];
+  if (file) processSheetFile(file);
+}
+
+function processSheetFile(file) {
+  if (typeof XLSX === 'undefined') {
+    showToast('تعذر تحميل مكتبة Excel، يرجى التأكد من الاتصال بالإنترنت');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const wb = XLSX.read(evt.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      if (!rows.length) {
+        showToast('الملف فارغ');
+        return;
+      }
+      const targetId = document.getElementById('sheetTargetSchool').value || activeSchoolId;
+      const school = state.schools.find(s => s.id === targetId) || getActiveSchool();
+      const mode = document.querySelector('input[name="importMode"]:checked')?.value || 'replace';
+
+      const parsed = rows.map(r => ({
+        seat: normalizeDigits(r['رقم الجلوس'] || r['seat'] || r['الكود'] || ''),
+        name: String(r['اسم الطالب'] || r['الاسم'] || r['name'] || '').trim(),
+        grade: String(r['الصف الدراسي'] || r['الصف'] || r['grade'] || 'الثالث الإعدادي').trim(),
+        scores: {
+          arabic: Number(r['اللغة العربية'] || r['العربية'] || r['arabic'] || 0),
+          english: Number(r['اللغة الإنجليزية'] || r['الإنجليزية'] || r['english'] || 0),
+          math: Number(r['الرياضيات'] || r['math'] || 0),
+          science: Number(r['العلوم'] || r['science'] || 0),
+          studies: Number(r['الدراسات'] || r['الدراسات الاجتماعية'] || r['studies'] || 0),
+          religion: Number(r['التربية الدينية'] || r['الدين'] || r['religion'] || 0)
+        }
+      })).filter(st => st.seat && st.name);
+
+      if (mode === 'replace') {
+        school.students = parsed;
+      } else {
+        parsed.forEach(st => {
+          const idx = school.students.findIndex(x => x.seat === st.seat);
+          if (idx >= 0) school.students[idx] = st;
+          else school.students.push(st);
+        });
+      }
+      activeSchoolId = school.id;
+      saveState();
+      applyActiveSchoolBranding();
+      renderAdminStudents();
+      const al = document.getElementById('sheetAlert');
+      al.textContent = `تم سحب ${parsed.length} طالب بنجاح إلى ${school.name}.`;
+      al.style.display = 'block';
+      showToast('تم تحديث بيانات الطلاب من الشيت');
+    } catch {
+      showToast('حدث خطأ أثناء قراءة الملف');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function downloadSampleSheet() {
+  if (typeof XLSX === 'undefined') {
+    showToast('مكتبة Excel غير متاحة حالياً');
+    return;
+  }
+  const rows = [
+    { 'رقم الجلوس': '2001', 'اسم الطالب': 'محمود حسن علي', 'الصف الدراسي': 'الثالث الإعدادي', 'اللغة العربية': 92, 'اللغة الإنجليزية': 89, 'الرياضيات': 95, 'العلوم': 90, 'الدراسات': 88, 'التربية الدينية': 96 },
+    { 'رقم الجلوس': '2002', 'اسم الطالب': 'فاطمة أحمد محمد', 'الصف الدراسي': 'الثالث الإعدادي', 'اللغة العربية': 80, 'اللغة الإنجليزية': 78, 'الرياضيات': 75, 'العلوم': 82, 'الدراسات': 79, 'التربية الدينية': 91 }
+  ];
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'النتائج');
+  XLSX.writeFile(wb, 'نموذج_شيت_النتائج.xlsx');
+}
+
+function updateEligibleCertBanner() {
+  const targetId = document.getElementById('sheetTargetSchool')?.value || activeSchoolId;
+  const school = state.schools.find(s => s.id === targetId) || getActiveSchool();
+  const passing = school.students.filter(st => evaluateStudent(st).status === 'ناجح');
+  const btn = document.getElementById('bulkCertBtn');
+  if (btn) btn.textContent = `إصدار وطباعة شهادات التقدير لجميع الناجحين (${passing.length})`;
+}
+
+function openBulkCertificates() {
+  const targetId = document.getElementById('sheetTargetSchool')?.value || activeSchoolId;
+  const school = state.schools.find(s => s.id === targetId) || getActiveSchool();
+  const passing = school.students.filter(st => evaluateStudent(st).status === 'ناجح');
+  if (!passing.length) {
+    showToast('لا يوجد طلاب ناجحون لإصدار شهادات لهم');
+    return;
+  }
+  openCertificates(passing, school);
+}
+
+function openCertificateBySeat(seat) {
+  const school = getActiveSchool();
+  const st = school.students.find(x => normalizeDigits(x.seat) === normalizeDigits(seat));
+  if (!st) return;
+  openCertificates([st], school);
+}
+
+function openCertificateForActive() {
+  if (!activeStudentResult) return;
+  openCertificates([activeStudentResult], getActiveSchool());
+}
+
+function openCertificates(students, school = getActiveSchool()) {
+  const principalText = school.principal && school.principal.trim() ? school.principal.trim() : 'لم يُحدد بعد';
+  const affairsText = school.affairs && school.affairs.trim() ? school.affairs.trim() : 'لم يُحدد بعد';
+  const today = new Date().toLocaleDateString('ar-EG');
+
+  document.getElementById('certContainer').innerHTML = students.map(st => {
+    const ev = evaluateStudent(st);
+    return `
+      <div class="cert-sheet cert-page-break">
+        <div style="font-weight:800; color:var(--navy-800);">${escapeHtml(school.dept)} — ${escapeHtml(school.name)}</div>
+        <div class="cert-title">شهادة تقدير وتفوق</div>
+        <p style="color:var(--muted);">تمنح إدارة المدرسة هذه الشهادة تقديراً لنجاح الطالب:</p>
+        <div class="cert-student">${escapeHtml(st.name)}</div>
+        <p style="font-size:1.05rem; margin:10px 0;">
+          المقيد بالصف <strong>${escapeHtml(st.grade)}</strong> برقم جلوس <strong>${escapeHtml(st.seat)}</strong><br>
+          بمجموع <strong>${ev.total}</strong> من <strong>${ev.maxTotal}</strong> بنسبة <strong>${ev.pct.toFixed(1)}%</strong> وتقدير عام <strong>${ev.gradeLabel}</strong>
+        </p>
+        <div style="font-size:0.9rem; color:var(--muted); margin-top:8px;">تاريخ الإصدار: ${today}</div>
+        <div class="cert-sigs">
+          <div>مسئول شئون الطلبة<br><span style="color:var(--gold-600);">${escapeHtml(affairsText)}</span></div>
+          <div class="seal">ختم المدرسة<br>الرسمي</div>
+          <div>مدير المدرسة<br><span style="color:var(--gold-600);">${escapeHtml(principalText)}</span></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('certModal').classList.add('open');
+}
+
+function closeCertModal() {
+  document.getElementById('certModal').classList.remove('open');
+}
+
+function exportSchoolBundle() {
+  const school = getActiveSchool();
+  const blob = new Blob([JSON.stringify(school, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${school.id}-bundle.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('تم تصدير حزمة المدرسة');
+}
+
+function exportPublishedStudentSite() {
+  const school = JSON.parse(JSON.stringify(getActiveSchool()));
+  school.pin = '';
+  const bakedData = JSON.stringify({ schools: [school] }, null, 2);
+  let rawTemplate = document.documentElement.outerHTML;
+  rawTemplate = rawTemplate.replace(
+    /const DEFAULT_DATA = \/\*__BAKED_DATA_START__\*\/[\s\S]*?\/\*__BAKED_DATA_END__\*\//,
+    `const DEFAULT_DATA = ${bakedData};`
+  );
+  rawTemplate = rawTemplate.replace(
+    /function isStudentOnlyMode\(\) \{[\s\S]*?\n\}/,
+    'function isStudentOnlyMode() { return true; }'
+  );
+  rawTemplate = rawTemplate.replace(
+    /function loadState\(\) \{[\s\S]*?\n\}/,
+    'function loadState() { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }'
+  );
+  const docHtml = '<!DOCTYPE html>\n' + rawTemplate;
+  const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'index.html';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`تم تصدير index.html لـ ${school.name} جاهزاً للرفع للطلبة`);
+}
+
+function resetDemoData() {
+  if (!confirm('هل تريد استعادة البيانات الافتراضية؟')) return;
+  state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  activeSchoolId = state.schools[0].id;
+  saveState();
+  applyActiveSchoolBranding();
+  renderAdminAll();
+  showToast('تمت استعادة البيانات الافتراضية');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+
+function getDefaultQrTargetUrl() {
+  const school = getActiveSchool();
+  const href = window.location.href;
+  if (href.startsWith('http://') || href.startsWith('https://')) {
+    const u = new URL(href);
+    if (state.schools.length <= 1) {
+      u.search = '';
+      return u.toString();
+    }
+    return isStudentOnlyMode() ? href : getStudentModeUrl(school.id);
+  }
+  return `https://${school.id}.netlify.app`;
+}
+
+function openQrModal() {
+  const school = getActiveSchool();
+  setTextById('qrSchoolTitle', school.name);
+  setTextById('qrSchoolDept', school.dept);
+  const initialUrl = getDefaultQrTargetUrl();
+  const input = document.getElementById('qrCustomUrlInput');
+  input.value = initialUrl;
+  renderQrCode(initialUrl);
+  document.getElementById('qrModal').classList.add('open');
+}
+
+function closeQrModal() {
+  document.getElementById('qrModal').classList.remove('open');
+}
+
+function renderQrCode(urlText) {
+  const clean = (urlText || '').trim() || getDefaultQrTargetUrl();
+  setTextById('qrUrlText', clean);
+  const box = document.getElementById('qrcodeBox');
+  box.innerHTML = '';
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(box, {
+      text: clean,
+      width: 210,
+      height: 210,
+      colorDark: '#0f172a',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  } else {
+    const note = document.createElement('div');
+    note.style.cssText = 'width:210px;height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:0.85rem;color:#0f172a;padding:10px;';
+    note.innerHTML = '<strong>تعذر تحميل مكتبة QR</strong><span style="margin-top:6px;color:#526077;">تأكد من الاتصال بالإنترنت أو استخدم الرابط المباشر أعلاه</span>';
+    box.appendChild(note);
+  }
+}
+
+function copyQrUrl() {
+  const val = document.getElementById('qrCustomUrlInput').value.trim();
+  navigator.clipboard?.writeText(val).catch(() => {});
+  showToast('تم نسخ رابط الباركود');
+}
+
+function downloadQrPng() {
+  const school = getActiveSchool();
+  const box = document.getElementById('qrcodeBox');
+  const canvas = box.querySelector('canvas');
+  const img = box.querySelector('img');
+  const a = document.createElement('a');
+  a.download = `qr-${school.id}.png`;
+  if (canvas) {
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    showToast('تم تحميل صورة الباركود');
+  } else if (img && img.src) {
+    a.href = img.src;
+    a.target = '_blank';
+    a.click();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyActiveSchoolBranding();
+  setupDropzone();
+});
+</script>
+</body>
+</html>
